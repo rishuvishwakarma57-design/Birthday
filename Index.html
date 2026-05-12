@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Birthday Greeting</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/gsap.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700&display=swap" rel="stylesheet">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Satoshi:wght@400;700&display=swap');
+        
+        /* Enable scrolling for mobile */
+        body { 
+            font-family: 'Satoshi', sans-serif; 
+            background: #0c0a09; 
+            color: #f3f4f6; 
+            margin: 0; 
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+
+        .aurora-bg {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%; z-index: -2;
+            background: radial-gradient(circle at 20% 30%, hsla(333,70%,55%,.4), transparent),
+                        radial-gradient(circle at 80% 20%, hsla(282,82%,54%,.3), transparent),
+                        radial-gradient(circle at 50% 80%, hsla(210,89%,60%,.3), transparent),
+                        radial-gradient(circle at 10% 90%, hsla(35,90%,60%,.3), transparent);
+            filter: blur(80px);
+            animation: aurora 20s infinite alternate ease-in-out;
+        }
+
+        .glass { background: rgba(17, 17, 17, 0.7); backdrop-filter: blur(20px); border: 1px solid rgba(255, 255, 255, 0.1); }
+        h1, h2 { font-family: 'Playfair Display', serif; }
+        .text-gradient { background: linear-gradient(to right, #fda4af, #ffffff); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+        
+        #canvas-container { position: fixed; top: 0; left: 0; width: 100%; height: 100%; z-index: -1; pointer-events: none; }
+        .step { width: 100%; }
+    </style>
+</head>
+<body>
+
+    <div class="aurora-bg"></div>
+    <div id="canvas-container"></div>
+
+    <main id="app" class="glass p-6 md:p-16 rounded-3xl max-w-2xl w-full text-center shadow-2xl z-10 transition-all duration-700">
+        <!-- Content will be injected here -->
+    </main>
+
+    <script>
+        const steps =[
+            { id: 1, icon: '😸', title: 'Hey Dakait the Beautiful,', text: 'I built a little present for you, just to bring a smile to your face on your special day. I hope you enjoy this little journey!', btn: 'Let\'s Begin' },
+            { id: 2, icon: '🎉', title: 'Happy Birthday!', text: 'Although I don\'t know much about you yet, I have noticed that you are a very charismatic person who brings a genuine smile to the lives of others. You have a wonderful sense of humor and a vibrant energy. I am really looking forward to discovering all the amazing things that make you who you are.', btn: 'There\'s more...' },
+            { id: 3, type: 'bento', title: 'Things I Adore', content:[
+                { title: '✨ Your Kindness', text: 'The genuine warmth you show to everyone around you is something truly rare and beautiful.' },
+                { title: '😊 That Smile', text: 'It is a work of art that lights up any conversation.' },
+                { title: '🌟 Future', text: 'I have just met you, so I don\'t know much yet, but I can bet that on your next birthday, I will have a much longer list of things I adore about you.' }
+            ], btn: 'Photos??' },
+            { id: 4, title: 'Our Memory', text: 'Every moment with you in chat feels like a scene from a humorous, heartwarming movie I would watch on repeat.', polaroid: true, btn: 'One last thing...' },
+            { id: 5, icon: '🎂', title: 'My Wish For You', text: 'May this next year bring you all the love, success, and pure happiness you so rightfully deserve. May your dreams soar higher than ever, and may you always keep being your wonderful self.', btn: 'Celebrate!' }
+        ];
+
+        let currentStep = 0;
+        const app = document.getElementById('app');
+
+        function renderStep() {
+            const s = steps[currentStep];
+            let html = `<div class="step animate-in fade-in zoom-in duration-500">`;
+            if (s.icon) html += `<div class="text-5xl md:text-7xl mb-6">${s.icon}</div>`;
+            html += `<h2 class="text-3xl md:text-5xl font-bold mb-6 text-gradient">${s.title}</h2>`;
+            
+            if (s.type === 'bento') {
+                html += `<div class="grid grid-cols-1 gap-4 my-6">` + s.content.map(c => `<div class="glass p-5 rounded-xl text-left border border-white/10"><h3 class="font-bold text-pink-300 mb-1">${c.title}</h3><p class="text-sm text-gray-200">${c.text}</p></div>`).join('') + `</div>`;
+            } else if (s.polaroid) {
+                html += `<div class="glass p-4 my-6 inline-block shadow-xl border-white/20">
+                            <div class="w-full h-32 bg-gray-900 flex items-center justify-center text-gray-400 mb-4 rounded-lg text-sm px-2">Sorry I don't have the images of yours, putting aside THOSE stickers 😂</div>
+                            <p class="font-serif italic text-sm">"Our favorite memory."</p>
+                         </div>
+                         <p class="text-base md:text-lg mb-6 text-gray-200">${s.text}</p>`;
+            } else {
+                html += `<p class="text-base md:text-xl mb-8 text-gray-200">${s.text}</p>`;
+            }
+
+            html += `<button onclick="nextStep()" class="bg-gradient-to-r from-pink-500 to-red-500 w-full md:w-auto px-10 py-3 rounded-full font-bold text-lg hover:scale-105 transition-transform shadow-lg shadow-pink-500/30">${s.btn}</button>
+                    </div>`;
+            app.innerHTML = html;
+        }
+
+        function nextStep() {
+            if (currentStep < steps.length - 1) {
+                currentStep++;
+                renderStep();
+                window.scrollTo({top: 0, behavior: 'smooth'});
+            } else {
+                app.innerHTML = `<h2 class="text-4xl md:text-6xl font-bold text-white mb-6">Happy Birthday, my new Friend! ❤️</h2>`;
+                confetti({ particleCount: 400, spread: 100, origin: { y: 0.6 } });
+            }
+        }
+
+        // 3D Background Setup
+        const scene = new THREE.Scene();
+        const camera = new THREE.PerspectiveCamera(75, window.innerWidth/window.innerHeight, 0.1, 1000);
+        const renderer = new THREE.WebGLRenderer({ alpha: true, antialias: true });
+        renderer.setSize(window.innerWidth, window.innerHeight);
+        document.getElementById('canvas-container').appendChild(renderer.domElement);
+
+        const group = new THREE.Group();
+        scene.add(group);
+        const emojis =['❤️', '🐱', '✨', '🐾', '💖'];
+        emojis.forEach((em) => {
+            const canvas = document.createElement('canvas');
+            canvas.width = 128; canvas.height = 128;
+            const ctx = canvas.getContext('2d');
+            ctx.font = '80px Arial';
+            ctx.fillText(em, 20, 90);
+            const texture = new THREE.CanvasTexture(canvas);
+            const mat = new THREE.SpriteMaterial({ map: texture });
+            for(let i=0; i<6; i++) {
+                const s = new THREE.Sprite(mat);
+                s.position.set((Math.random()-0.5)*20, (Math.random()-0.5)*20, (Math.random()-0.5)*10);
+                s.scale.set(1.5, 1.5, 1);
+                group.add(s);
+            }
+        });
+
+        camera.position.z = 10;
+        function animate() {
+            requestAnimationFrame(animate);
+            group.rotation.y += 0.002;
+            renderer.render(scene, camera);
+        }
+        animate();
+        renderStep();
+    </script>
+</body>
+</html>
